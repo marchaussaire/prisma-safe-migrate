@@ -6,6 +6,11 @@ export interface DatabaseServers {
   mysql: string;
 }
 
+export interface MatrixEntry {
+  prisma: PrismaMajor;
+  provider: Provider;
+}
+
 export interface ProjectSetup {
   prisma: PrismaMajor;
   provider: Provider;

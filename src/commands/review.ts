@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { analyzeMigration, assertAllowancesMatch, blockingFindings } from "../analysis/analyze.ts";
 import { allowTarget } from "../analysis/rules.ts";
@@ -54,7 +54,11 @@ function reviewFolder(context: ProjectContext, folder: string, allowances: reado
 function migrationFolderOf(context: ProjectContext, file: string): string {
   const path: string = resolve(file);
   const folder: string = basename(dirname(path));
-  const insideMigrations: boolean = dirname(dirname(path)) === resolve(context.migrationsDir);
+  // Real paths on both sides: symlinked directories (e.g. /var → /private/var on macOS) must not matter.
+  const insideMigrations: boolean =
+    existsSync(path) &&
+    existsSync(context.migrationsDir) &&
+    dirname(dirname(realpathSync(path))) === realpathSync(context.migrationsDir);
   if (
     basename(path) !== MIGRATION_FILE ||
     !insideMigrations ||

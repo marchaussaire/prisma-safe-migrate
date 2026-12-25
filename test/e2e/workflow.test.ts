@@ -1,12 +1,7 @@
 import { beforeEach, describe, expect, inject, it } from "vitest";
 import { PrismaProject } from "./helpers/project.ts";
 import type { PrismaMajor, Provider } from "../../src/types.ts";
-import type { CliJson, CliRun } from "./helpers/types.ts";
-
-interface MatrixEntry {
-  prisma: PrismaMajor;
-  provider: Provider;
-}
+import type { CliJson, CliRun, MatrixEntry } from "./helpers/types.ts";
 
 const MATRIX: MatrixEntry[] = [6, 7].flatMap((prisma) =>
   (["postgresql", "mysql", "sqlite"] as const).map((provider) => ({ prisma: prisma as PrismaMajor, provider })),

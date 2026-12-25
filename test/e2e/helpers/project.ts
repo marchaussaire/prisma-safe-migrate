@@ -121,22 +121,27 @@ export class PrismaProject {
     rmSync(this.dir, { recursive: true, force: true });
   }
 
-  private writeConnection(): void {
+  /** Points the project at other databases (prisma.config.ts for Prisma 7, .env for Prisma 6). */
+  writeConnection(databases: Databases = this.databases): void {
     if (this.setup.prisma === 7) {
       const shadow: string =
-        this.setup.provider === "sqlite" ? "" : `, shadowDatabaseUrl: ${JSON.stringify(this.databases.shadow)}`;
+        this.setup.provider === "sqlite" ? "" : `, shadowDatabaseUrl: ${JSON.stringify(databases.shadow)}`;
       writeFileSync(
         join(this.dir, "prisma.config.ts"),
         "export default {\n" +
           '  schema: "prisma/schema.prisma",\n' +
           '  migrations: { path: "prisma/migrations" },\n' +
-          `  datasource: { url: ${JSON.stringify(this.databases.main)}${shadow} },\n` +
+          `  datasource: { url: ${JSON.stringify(databases.main)}${shadow} },\n` +
           "};\n",
       );
       return;
     }
-    const shadow: string = this.setup.provider === "sqlite" ? "" : `SHADOW_DATABASE_URL="${this.databases.shadow}"\n`;
-    writeFileSync(join(this.dir, ".env"), `DATABASE_URL="${this.databases.main}"\n${shadow}`);
+    const shadow: string = this.setup.provider === "sqlite" ? "" : `SHADOW_DATABASE_URL="${databases.shadow}"\n`;
+    writeFileSync(join(this.dir, ".env"), `DATABASE_URL="${databases.main}"\n${shadow}`);
+  }
+
+  removeConfig(): void {
+    rmSync(join(this.dir, "prisma.config.ts"));
   }
 }
 
