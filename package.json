@@ -1,7 +1,6 @@
 {
   "name": "prisma-safe-migrate",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Create Prisma migrations without a TTY, and without ever losing data by accident.",
   "keywords": [
     "prisma",
@@ -41,6 +40,11 @@
   "peerDependencies": {
     "prisma": "^6.0.0 || ^7.0.0"
   },
+  "peerDependenciesMeta": {
+    "prisma": {
+      "optional": true
+    }
+  },
   "scripts": {
     "build": "tsdown",
     "compilation": "tsc",
@@ -51,6 +55,7 @@
     "test:unit": "vitest run --project unit",
     "test:e2e": "tsdown && vitest run --project e2e",
     "pack:check": "npm pack --dry-run",
+    "prepublishOnly": "npm run compilation && npm run lint && npm run build",
     "env:versions": "node --version && npm --version && docker version --format '{{.Server.Version}}'",
     "dev:databases": "node scripts/dev-databases.ts",
     "prisma6": "node node_modules/prisma6/build/index.js",
