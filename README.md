@@ -1,5 +1,7 @@
 # prisma-safe-migrate
 
+[![CI](https://github.com/marchaussaire/prisma-safe-migrate/actions/workflows/ci.yml/badge.svg)](https://github.com/marchaussaire/prisma-safe-migrate/actions/workflows/ci.yml)
+
 Create Prisma migrations without a TTY, and without ever losing data by accident.
 
 > **Status: pre-release.** Tested end to end on Prisma 6 and 7 with PostgreSQL, MySQL and SQLite; not published on npm yet.
