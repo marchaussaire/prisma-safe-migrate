@@ -1,0 +1,37 @@
+{
+  "name": "prisma-safe-migrate",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Create Prisma migrations without a TTY, and without ever losing data by accident.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Marc Haussaire",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "env:versions": "node --version && npm --version && docker version --format '{{.Server.Version}}'",
+    "dev:databases": "node scripts/dev-databases.ts",
+    "prisma6": "node node_modules/prisma6/build/index.js",
+    "prisma7": "node node_modules/prisma7/build/index.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@testcontainers/mariadb": "^12.2.3",
+    "@testcontainers/mysql": "^12.2.3",
+    "@testcontainers/postgresql": "^12.2.3",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "eslint": "^10.17.0",
+    "mysql2": "^3.27.0",
+    "pg": "^8.23.1",
+    "prettier": "^3.10.3",
+    "prisma6": "npm:prisma@^6.19.3",
+    "prisma7": "npm:prisma@^7.10.1",
+    "testcontainers": "^12.2.3",
+    "tsdown": "^0.23.12",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}
