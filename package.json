@@ -3,13 +3,47 @@
   "version": "0.0.0",
   "private": true,
   "description": "Create Prisma migrations without a TTY, and without ever losing data by accident.",
+  "keywords": [
+    "prisma",
+    "migrations",
+    "migrate",
+    "database",
+    "ci",
+    "ai-agents",
+    "claude-code",
+    "cursor"
+  ],
   "type": "module",
   "license": "MIT",
   "author": "Marc Haussaire",
+  "bin": {
+    "prisma-safe-migrate": "dist/cli/main.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    }
+  },
+  "files": [
+    "dist",
+    "integrations"
+  ],
   "engines": {
-    "node": ">=20"
+    "node": ">=20.12"
+  },
+  "peerDependencies": {
+    "prisma": "^6.0.0 || ^7.0.0"
   },
   "scripts": {
+    "build": "tsdown",
+    "compilation": "tsc",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "tsdown && vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:e2e": "tsdown && vitest run --project e2e",
     "env:versions": "node --version && npm --version && docker version --format '{{.Server.Version}}'",
     "dev:databases": "node scripts/dev-databases.ts",
     "prisma6": "node node_modules/prisma6/build/index.js",

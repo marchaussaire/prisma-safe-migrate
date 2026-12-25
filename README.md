@@ -71,49 +71,49 @@ $ npx prisma-safe-migrate create add_full_name --rename User.name:fullName
 
 ## Commands
 
-| Command | What it does |
-|---|---|
-| `create <name>` | Generates, analyzes, verifies and writes a new migration. With `--apply`, also applies it to the local database and regenerates the client. |
-| `apply` | Applies pending migrations to the local database (`migrate deploy`), checks for drift, regenerates the client. |
-| `check` | For CI: fails when `schema.prisma` has changes that no migration covers. |
-| `review <file...>` | Analyzes existing `migration.sql` files, for example the ones added by a pull request. |
+| Command            | What it does                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create <name>`    | Generates, analyzes, verifies and writes a new migration. With `--apply`, also applies it to the local database and regenerates the client. |
+| `apply`            | Applies pending migrations to the local database (`migrate deploy`), checks for drift, regenerates the client.                              |
+| `check`            | For CI: fails when `schema.prisma` has changes that no migration covers.                                                                    |
+| `review <file...>` | Analyzes existing `migration.sql` files, for example the ones added by a pull request.                                                      |
 
-| Option | Meaning |
-|---|---|
-| `--json` | Machine-readable output on stdout. |
-| `--allow <rule>:<target>` | Accepts one destructive change, e.g. `--allow drop-column:User.name`. Repeatable. |
-| `--rename <old>:<new>` | Declares a rename: `User.name:fullName` for a column, `Post:Article` for a table. Repeatable. |
-| `--apply` | (`create`) Applies the new migration to the local database. |
-| `--allow-host <host>` | Accepts a database host that is not local, e.g. a Docker Compose service name. Repeatable. |
-| `--schema <path>` | Schema file or folder, when the Prisma configuration does not provide it. |
+| Option                    | Meaning                                                                                       |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| `--json`                  | Machine-readable output on stdout.                                                            |
+| `--allow <rule>:<target>` | Accepts one destructive change, e.g. `--allow drop-column:User.name`. Repeatable.             |
+| `--rename <old>:<new>`    | Declares a rename: `User.name:fullName` for a column, `Post:Article` for a table. Repeatable. |
+| `--apply`                 | (`create`) Applies the new migration to the local database.                                   |
+| `--allow-host <host>`     | Accepts a database host that is not local, e.g. a Docker Compose service name. Repeatable.    |
+| `--schema <path>`         | Schema file or folder, when the Prisma configuration does not provide it.                     |
 
 Tables and columns are written as they appear in the database (after `@@map` / `@map`), because that is what the SQL contains.
 
 ## Exit codes
 
-| Code | Meaning |
-|---|---|
-| `0` | Success, or nothing to migrate. |
-| `1` | Unexpected error (Prisma failure, invalid configuration). |
-| `2` | Blocked: a destructive change was not acknowledged. Nothing was written. |
-| `3` | Drift: the local database does not match the migration history. Nothing was reset. |
-| `4` | Out of sync (`check`): the schema has changes without a migration. |
-| `5` | Refused: the database is not local and its host was not allowed. |
-| `6` | Verification failed: replaying the history plus the new migration does not produce the schema. Nothing was written. |
+| Code | Meaning                                                                                                             |
+| ---- | ------------------------------------------------------------------------------------------------------------------- |
+| `0`  | Success, or nothing to migrate.                                                                                     |
+| `1`  | Unexpected error (Prisma failure, invalid configuration).                                                           |
+| `2`  | Blocked: a destructive change was not acknowledged. Nothing was written.                                            |
+| `3`  | Drift: the local database does not match the migration history. Nothing was reset.                                  |
+| `4`  | Out of sync (`check`): the schema has changes without a migration.                                                  |
+| `5`  | Refused: the database is not local and its host was not allowed.                                                    |
+| `6`  | Verification failed: replaying the history plus the new migration does not produce the schema. Nothing was written. |
 
 ## Safety rules
 
-| Rule | Severity | Detects |
-|---|---|---|
-| `drop-table` | data-loss | A table is dropped (SQLite table redefinitions are recognized and not reported). |
-| `drop-column` | data-loss | A column is dropped. |
-| `alter-column-type` | data-loss | A column changes type. |
-| `drop-enum-value` | data-loss | A value is removed from an enum. |
-| `add-required-column` | warning | A `NOT NULL` column without default is added to an existing table: fails if the table has rows. |
-| `set-not-null` | warning | An existing column becomes `NOT NULL`: fails if it contains nulls. |
-| `add-unique` | warning | A unique constraint or index is added: fails if values are duplicated. |
-| `rename-suspected` | warning | A column is dropped and another one added in the same table. |
-| `data-statement` | data-loss for `DELETE` / `TRUNCATE`, warning for `UPDATE` | A statement that changes data rather than structure, typically in a hand-edited migration. |
+| Rule                  | Severity                                                  | Detects                                                                                         |
+| --------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `drop-table`          | data-loss                                                 | A table is dropped (SQLite table redefinitions are recognized and not reported).                |
+| `drop-column`         | data-loss                                                 | A column is dropped.                                                                            |
+| `alter-column-type`   | data-loss                                                 | A column changes type.                                                                          |
+| `drop-enum-value`     | data-loss                                                 | A value is removed from an enum.                                                                |
+| `add-required-column` | warning                                                   | A `NOT NULL` column without default is added to an existing table: fails if the table has rows. |
+| `set-not-null`        | warning                                                   | An existing column becomes `NOT NULL`: fails if it contains nulls.                              |
+| `add-unique`          | warning                                                   | A unique constraint or index is added: fails if values are duplicated.                          |
+| `rename-suspected`    | warning                                                   | A column is dropped and another one added in the same table.                                    |
+| `data-statement`      | data-loss for `DELETE` / `TRUNCATE`, warning for `UPDATE` | A statement that changes data rather than structure, typically in a hand-edited migration.      |
 
 Only `data-loss` findings block. Each one must be acknowledged with `--allow` or resolved with `--rename`.
 

@@ -4,16 +4,16 @@ Observed behavior of the Prisma CLI that prisma-safe-migrate relies on, verified
 
 ## `migrate diff` options
 
-| Intent | Prisma 6 | Prisma 7 |
-|---|---|---|
-| From / to the migration history | `--from-migrations <dir>` / `--to-migrations <dir>` | same |
-| From / to a schema | `--from-schema-datamodel <path>` / `--to-schema-datamodel <path>` | `--from-schema <path>` / `--to-schema <path>` |
-| From / to a live database | `--from-url <url>` / `--to-url <url>` (also `--*-schema-datasource`) | `--from-config-datasource` / `--to-config-datasource` (URL read from `prisma.config.ts`) |
-| Empty side | `--from-empty` / `--to-empty` | same |
-| Shadow database | `--shadow-database-url <url>`, **mandatory** with `--*-migrations` on PostgreSQL / MySQL; `shadowDatabaseUrl` in `schema.prisma` is **ignored** by `migrate diff` | `datasource.shadowDatabaseUrl` in `prisma.config.ts`, **mandatory** with `--*-migrations` on PostgreSQL / MySQL; no CLI option |
-| SQL output | `--script`, `-o <file>` | same |
-| Diff signal | `--exit-code`: `0` empty, `1` error, `2` differences | same |
-| Config file | `--config <path>` | same |
+| Intent                          | Prisma 6                                                                                                                                                          | Prisma 7                                                                                                                       |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| From / to the migration history | `--from-migrations <dir>` / `--to-migrations <dir>`                                                                                                               | same                                                                                                                           |
+| From / to a schema              | `--from-schema-datamodel <path>` / `--to-schema-datamodel <path>`                                                                                                 | `--from-schema <path>` / `--to-schema <path>`                                                                                  |
+| From / to a live database       | `--from-url <url>` / `--to-url <url>` (also `--*-schema-datasource`)                                                                                              | `--from-config-datasource` / `--to-config-datasource` (URL read from `prisma.config.ts`)                                       |
+| Empty side                      | `--from-empty` / `--to-empty`                                                                                                                                     | same                                                                                                                           |
+| Shadow database                 | `--shadow-database-url <url>`, **mandatory** with `--*-migrations` on PostgreSQL / MySQL; `shadowDatabaseUrl` in `schema.prisma` is **ignored** by `migrate diff` | `datasource.shadowDatabaseUrl` in `prisma.config.ts`, **mandatory** with `--*-migrations` on PostgreSQL / MySQL; no CLI option |
+| SQL output                      | `--script`, `-o <file>`                                                                                                                                           | same                                                                                                                           |
+| Diff signal                     | `--exit-code`: `0` empty, `1` error, `2` differences                                                                                                              | same                                                                                                                           |
+| Config file                     | `--config <path>`                                                                                                                                                 | same                                                                                                                           |
 
 - Schema paths may point to a folder (multi-file schema) in both versions.
 - SQLite needs no shadow database.
@@ -32,12 +32,12 @@ Observed behavior of the Prisma CLI that prisma-safe-migrate relies on, verified
 
 What a single schema change becomes depends on the provider, which is why the analyzer compares structures instead of parsing migration statements:
 
-| Change | PostgreSQL | MySQL | SQLite |
-|---|---|---|---|
-| Rename a column | `DROP COLUMN` + `ADD COLUMN` | `DROP COLUMN` + `ADD COLUMN` | Table redefinition: the old column is simply absent from `INSERT … SELECT`, never named |
-| Change a column type | `DROP COLUMN` + `ADD COLUMN` with the same name | `MODIFY` | Table redefinition |
-| Remove an enum value | New type, `ALTER COLUMN … TYPE … USING`, old type dropped, inside `BEGIN` / `COMMIT` | `MODIFY … ENUM(…)` | Not applicable (no enums) |
-| Identifiers | Sometimes schema-qualified (`"public"."User"`), sometimes not, in the same script | Backticks | Double quotes |
+| Change               | PostgreSQL                                                                           | MySQL                        | SQLite                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------ | ---------------------------- | --------------------------------------------------------------------------------------- |
+| Rename a column      | `DROP COLUMN` + `ADD COLUMN`                                                         | `DROP COLUMN` + `ADD COLUMN` | Table redefinition: the old column is simply absent from `INSERT … SELECT`, never named |
+| Change a column type | `DROP COLUMN` + `ADD COLUMN` with the same name                                      | `MODIFY`                     | Table redefinition                                                                      |
+| Remove an enum value | New type, `ALTER COLUMN … TYPE … USING`, old type dropped, inside `BEGIN` / `COMMIT` | `MODIFY … ENUM(…)`           | Not applicable (no enums)                                                               |
+| Identifiers          | Sometimes schema-qualified (`"public"."User"`), sometimes not, in the same script    | Backticks                    | Double quotes                                                                           |
 
 ## Canonical structure
 
