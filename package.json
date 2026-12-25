@@ -16,6 +16,12 @@
   "type": "module",
   "license": "MIT",
   "author": "Marc Haussaire",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marchaussaire/prisma-safe-migrate.git"
+  },
+  "homepage": "https://github.com/marchaussaire/prisma-safe-migrate#readme",
+  "bugs": "https://github.com/marchaussaire/prisma-safe-migrate/issues",
   "bin": {
     "prisma-safe-migrate": "dist/cli/main.mjs"
   },
