@@ -35,7 +35,7 @@
     "integrations"
   ],
   "engines": {
-    "node": ">=20.12"
+    "node": ">=22.12"
   },
   "peerDependencies": {
     "prisma": "^6.0.0 || ^7.0.0"

@@ -132,7 +132,7 @@ Ready-made integrations ship with the package: a Claude Code skill, a Claude Cod
 ## Supported versions
 
 - **Prisma 6 and 7**, with PostgreSQL, MySQL / MariaDB and SQLite.
-- **Node.js 20.12 or later.**
+- **Node.js 22.12 or later.**
 - A **shadow database** for PostgreSQL and MySQL, exactly like `prisma migrate dev` needs. SQLite needs nothing.
 - **Prisma 8** removes `migrate dev` and ships a new migration system (`prisma migration plan`, `prisma db migrate`). This tool targets projects that stay on Prisma 6 or 7. What it could bring to Prisma 8 projects is under consideration.
 

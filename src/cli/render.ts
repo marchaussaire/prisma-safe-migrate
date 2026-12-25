@@ -183,7 +183,7 @@ function indent(text: string): string {
     .join("\n");
 }
 
-/** Colors only on an interactive terminal without NO_COLOR (decided here: Node 20 has no stream check). */
+/** Colors only on an interactive terminal without NO_COLOR. */
 function paint(color: Color, text: string): string {
   const colors: boolean = process.stdout.isTTY && process.env.NO_COLOR === undefined;
   return colors ? styleText(color, text) : text;
