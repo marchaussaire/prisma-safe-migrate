@@ -1,0 +1,12 @@
+---
+description: Prisma migrations: use prisma-safe-migrate, never prisma migrate dev / reset / db push
+globs: ["**/*.prisma", "**/migrations/**/migration.sql"]
+alwaysApply: false
+---
+
+- Never run `prisma migrate dev` (interactive), `prisma migrate reset`, `prisma db push`, or any Prisma command with `--accept-data-loss` / `--force-reset`.
+- After changing the Prisma schema, run `npx prisma-safe-migrate create <snake_case_name> --apply --json` and read `status`:
+  - `blocked` (exit 2): show the findings to the user and ask. Re-run with `--rename` for a rename, or with the `--allow` options from `next` only if the user confirms the data loss.
+  - `drift` (exit 3): show the SQL to the user; never reset the database.
+  - `refused` (exit 5): the database is not local; tell the user.
+- To apply a teammate's migrations: `npx prisma-safe-migrate apply --json`.

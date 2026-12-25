@@ -2,7 +2,7 @@
 
 Create Prisma migrations without a TTY, and without ever losing data by accident.
 
-> **Status: design stage.** Nothing is published yet. This README describes the intended behavior.
+> **Status: pre-release.** Tested end to end on Prisma 6 and 7 with PostgreSQL, MySQL and SQLite; not published on npm yet.
 
 ## The problem
 
@@ -51,22 +51,19 @@ npx prisma-safe-migrate create add_full_name
 ```
 $ npx prisma-safe-migrate create add_full_name
 ✖ Blocked: this migration loses data. Nothing was written.
-
-  data-loss  drop-column       User.name
-             ALTER TABLE "User" DROP COLUMN "name"
-  warning    rename-suspected  User.name → User.fullName
-
-  If it is a rename:
-    npx prisma-safe-migrate create add_full_name --rename User.name:fullName
-  If the drop is intended:
-    npx prisma-safe-migrate create add_full_name --allow drop-column:User.name
+  data-loss  drop-column          column User.name is dropped
+  warning    rename-suspected     User.name dropped and User.fullName added: a rename? Use --rename User.name:fullName
+  warning    add-required-column  required column User.fullName has no default: fails if the table has rows
+  npx prisma-safe-migrate create add_full_name --rename User.name:fullName
+  npx prisma-safe-migrate create add_full_name --allow drop-column:User.name
 ```
 
 ```
 $ npx prisma-safe-migrate create add_full_name --rename User.name:fullName
 ✔ prisma/migrations/20261226101500_add_full_name/migration.sql
+  -- Renames declared with --rename
   ALTER TABLE "User" RENAME COLUMN "name" TO "fullName";
-  verified: migration history + this migration = schema.prisma
+  verified: migration history + this migration = schema
 ```
 
 ## Commands
@@ -78,14 +75,15 @@ $ npx prisma-safe-migrate create add_full_name --rename User.name:fullName
 | `check`            | For CI: fails when `schema.prisma` has changes that no migration covers.                                                                    |
 | `review <file...>` | Analyzes existing `migration.sql` files, for example the ones added by a pull request.                                                      |
 
-| Option                    | Meaning                                                                                       |
-| ------------------------- | --------------------------------------------------------------------------------------------- |
-| `--json`                  | Machine-readable output on stdout.                                                            |
-| `--allow <rule>:<target>` | Accepts one destructive change, e.g. `--allow drop-column:User.name`. Repeatable.             |
-| `--rename <old>:<new>`    | Declares a rename: `User.name:fullName` for a column, `Post:Article` for a table. Repeatable. |
-| `--apply`                 | (`create`) Applies the new migration to the local database.                                   |
-| `--allow-host <host>`     | Accepts a database host that is not local, e.g. a Docker Compose service name. Repeatable.    |
-| `--schema <path>`         | Schema file or folder, when the Prisma configuration does not provide it.                     |
+| Option                        | Meaning                                                                                       |
+| ----------------------------- | --------------------------------------------------------------------------------------------- |
+| `--json`                      | Machine-readable output on stdout.                                                            |
+| `--allow <rule>:<target>`     | Accepts one destructive change, e.g. `--allow drop-column:User.name`. Repeatable.             |
+| `--rename <old>:<new>`        | Declares a rename: `User.name:fullName` for a column, `Post:Article` for a table. Repeatable. |
+| `--apply`                     | (`create`) Applies the new migration to the local database.                                   |
+| `--allow-host <host>`         | Accepts a database host that is not local, e.g. a Docker Compose service name. Repeatable.    |
+| `--schema <path>`             | Schema file or folder, when the Prisma configuration does not provide it.                     |
+| `--shadow-database-url <url>` | (Prisma 6) Shadow database URL, when the schema does not configure `shadowDatabaseUrl`.       |
 
 Tables and columns are written as they appear in the database (after `@@map` / `@map`), because that is what the SQL contains.
 
@@ -93,7 +91,7 @@ Tables and columns are written as they appear in the database (after `@@map` / `
 
 | Code | Meaning                                                                                                             |
 | ---- | ------------------------------------------------------------------------------------------------------------------- |
-| `0`  | Success, or nothing to migrate.                                                                                     |
+| `0`  | Success, nothing to migrate, schema in sync, or review without unacknowledged data loss.                            |
 | `1`  | Unexpected error (Prisma failure, invalid configuration).                                                           |
 | `2`  | Blocked: a destructive change was not acknowledged. Nothing was written.                                            |
 | `3`  | Drift: the local database does not match the migration history. Nothing was reset.                                  |
@@ -103,17 +101,18 @@ Tables and columns are written as they appear in the database (after `@@map` / `
 
 ## Safety rules
 
-| Rule                  | Severity                                                  | Detects                                                                                         |
-| --------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `drop-table`          | data-loss                                                 | A table is dropped (SQLite table redefinitions are recognized and not reported).                |
-| `drop-column`         | data-loss                                                 | A column is dropped.                                                                            |
-| `alter-column-type`   | data-loss                                                 | A column changes type.                                                                          |
-| `drop-enum-value`     | data-loss                                                 | A value is removed from an enum.                                                                |
-| `add-required-column` | warning                                                   | A `NOT NULL` column without default is added to an existing table: fails if the table has rows. |
-| `set-not-null`        | warning                                                   | An existing column becomes `NOT NULL`: fails if it contains nulls.                              |
-| `add-unique`          | warning                                                   | A unique constraint or index is added: fails if values are duplicated.                          |
-| `rename-suspected`    | warning                                                   | A column is dropped and another one added in the same table.                                    |
-| `data-statement`      | data-loss for `DELETE` / `TRUNCATE`, warning for `UPDATE` | A statement that changes data rather than structure, typically in a hand-edited migration.      |
+| Rule                  | Severity  | Detects                                                                                         |
+| --------------------- | --------- | ----------------------------------------------------------------------------------------------- |
+| `drop-table`          | data-loss | A table is dropped (SQLite table redefinitions are recognized and not reported).                |
+| `drop-column`         | data-loss | A column is dropped.                                                                            |
+| `alter-column-type`   | data-loss | A column changes type.                                                                          |
+| `drop-enum-value`     | data-loss | A value is removed from an enum (PostgreSQL type or MySQL inline enum).                         |
+| `delete-statement`    | data-loss | A hand-written `DELETE` or `TRUNCATE` in the migration.                                         |
+| `add-required-column` | warning   | A `NOT NULL` column without default is added to an existing table: fails if the table has rows. |
+| `set-not-null`        | warning   | An existing column becomes `NOT NULL`: fails if it contains nulls.                              |
+| `add-unique`          | warning   | A unique constraint or index is added on existing columns: fails if values are duplicated.      |
+| `rename-suspected`    | warning   | A column is dropped and another one of the same type added in the same table.                   |
+| `update-statement`    | warning   | A hand-written `UPDATE` in the migration.                                                       |
 
 Only `data-loss` findings block. Each one must be acknowledged with `--allow` or resolved with `--rename`.
 
@@ -128,12 +127,12 @@ Add this to your `AGENTS.md` / `CLAUDE.md`:
 - Exit code 3: show the drift to the user. Never try to fix it by resetting the database.
 ```
 
-Ready-made integrations (a Claude Code skill, a Claude Code hook that redirects `prisma migrate dev` to this tool, a Cursor rule) are planned in `integrations/`.
+Ready-made integrations ship with the package: a Claude Code skill, a Claude Code hook that blocks `prisma migrate dev` / `reset` / `db push` and points to this tool, and a Cursor rule. See [integrations/](integrations/README.md).
 
 ## Supported versions
 
 - **Prisma 6 and 7**, with PostgreSQL, MySQL / MariaDB and SQLite.
-- **Node.js 20 or later.**
+- **Node.js 20.12 or later.**
 - A **shadow database** for PostgreSQL and MySQL, exactly like `prisma migrate dev` needs. SQLite needs nothing.
 - **Prisma 8** removes `migrate dev` and ships a new migration system (`prisma migration plan`, `prisma db migrate`). This tool targets projects that stay on Prisma 6 or 7. What it could bring to Prisma 8 projects is under consideration.
 

@@ -1,6 +1,6 @@
 # How it works
 
-> **Status: design stage.** This document describes the intended behavior.
+> **Status: pre-release.** This document describes the implemented behavior.
 
 ## Principles
 
@@ -12,7 +12,7 @@
 
 ## `create <name>`
 
-- **Resolve the project.** Prisma version, provider, schema path, migrations folder, database URL and shadow database URL, read from the Prisma configuration (`prisma.config.ts` for Prisma 7; `package.json`, `prisma.config.ts` and the `datasource` block of `schema.prisma` for Prisma 6).
+- **Resolve the project.** Prisma version, provider, schema path, migrations folder, database URL and shadow database URL, read the way Prisma reads them: `prisma.config.ts` through Prisma's own config loader, `package.json` (`prisma.schema`, Prisma 6), the `datasource` block of the schema and `.env` (Prisma 6), and Prisma's default schema locations (`prisma/schema.prisma`, `schema.prisma`, `prisma/schema/`) when nothing is configured.
 - **Guard the databases.** The shadow database URL must differ from the main one, and both hosts must be local (`localhost`, loopback, Unix socket, SQLite file) or allowed with `--allow-host`. Prisma resets the shadow database at each diff, so pointing it at a real database would be destructive.
 - **Generate.** `prisma migrate diff` from the migrations folder to the schema, with `--script`. Prisma replays the history on the shadow database and computes the SQL. The local database is not involved, so drift cannot leak into the migration.
 - **Nothing to migrate?** Exit `0`, nothing written.
@@ -57,23 +57,22 @@ The same schema change produces very different SQL depending on the provider: a 
   - new `NOT NULL` column without default in an existing table → `add-required-column`;
   - new unique index or constraint on an existing table → `add-unique`;
   - a dropped and an added column in the same table → `rename-suspected`.
-- The migration SQL itself is only scanned for data statements (`DELETE`, `TRUNCATE`, `UPDATE`) outside strings and comments → `data-statement`. Prisma never generates them; they come from hand edits.
+- The migration SQL itself is only scanned for data statements (`DELETE`, `TRUNCATE`, `UPDATE`) outside strings and comments → `delete-statement` (`DELETE`, `TRUNCATE`) or `update-statement` (`UPDATE`). Prisma never generates them; they come from hand edits.
 - Declared renames are applied to the "before" structure first, so a renamed column is compared with its new name and is not reported as dropped.
 
 ## Renames
 
-Prisma does not detect renames: renaming a column produces a drop and an add. `--rename User.name:fullName` rewrites them into a rename:
+Prisma does not detect renames: renaming a column produces a drop and an add. With `--rename User.name:fullName`, prisma-safe-migrate does not edit Prisma's SQL. It does this instead:
 
-- **PostgreSQL, MySQL / MariaDB:** the `DROP COLUMN` and `ADD COLUMN` clauses are replaced by `RENAME COLUMN "name" TO "fullName"`.
-- **SQLite:** in the table redefinition, the `INSERT … SELECT` copies the old column into the new one.
-- If the new column also differs in type, nullability or default, the verification step reports the remaining difference. Prisma's SQL for it is appended, the whole migration is verified again, and the analysis still applies (a type change still blocks).
-- Table renames work the same way. The leftovers (primary key, index and foreign key names derived from the old table name) are caught by the verification and fixed with Prisma's own SQL.
+- It writes the renames first: `ALTER TABLE "User" RENAME COLUMN "name" TO "fullName";` (`ALTER TABLE … RENAME TO …` for a table), quoted for the provider. PostgreSQL, MySQL 8+, MariaDB 10.5.2+ and SQLite 3.25+ all support it.
+- It asks Prisma for the SQL still needed from that renamed state, for example a type change or the constraint and index names that derive from a renamed table, and appends it.
+- The whole migration then goes through verification and analysis like any other. A type change still blocks.
 
-A `--rename` that matches nothing in the generated SQL is an error: a typo must not go unnoticed.
+The same approach works for every provider, including SQLite table redefinitions, because Prisma itself computes what remains. A `--rename` whose old name does not disappear or whose new name does not appear is an error: a typo must not go unnoticed. Table renames are applied before column renames, so a column rename names its table by the new name.
 
 ## JSON output
 
-With `--json`, stdout contains a single JSON document, and human messages go to stderr.
+With `--json`, stdout contains a single JSON document and nothing else, whatever happens, errors included.
 
 ```json
 {
@@ -83,20 +82,28 @@ With `--json`, stdout contains a single JSON document, and human messages go to 
   "exitCode": 2,
   "prisma": { "version": "6.19.3", "provider": "postgresql" },
   "migration": null,
+  "applied": false,
   "findings": [
     {
       "rule": "drop-column",
       "severity": "data-loss",
-      "table": "User",
-      "column": "name",
-      "acknowledged": false
+      "target": { "kind": "column", "table": "User", "column": "name" },
+      "message": "column User.name is dropped",
+      "acknowledged": false,
+      "allowTarget": "User.name"
     }
   ],
+  "sql": null,
   "next": [
     "npx prisma-safe-migrate create add_full_name --rename User.name:fullName",
     "npx prisma-safe-migrate create add_full_name --allow drop-column:User.name"
-  ]
+  ],
+  "error": null
 }
 ```
 
-`status` is one of `created`, `applied`, `nothing-to-do`, `blocked`, `drift`, `out-of-sync`, `refused`, `verification-failed`, `error`. `schemaVersion` changes only on breaking changes to this format.
+- `status` is one of `created`, `applied`, `nothing-to-do`, `in-sync`, `reviewed`, `blocked`, `drift`, `out-of-sync`, `verification-failed`, `refused`, `error`.
+- `sql` carries the differences for `drift`, `out-of-sync` and `verification-failed`.
+- `error` carries `message` and Prisma's raw output (`details`) for `refused` and `error`.
+- `allowTarget` is the exact `<target>` to pass to `--allow <rule>:<target>`.
+- `schemaVersion` changes only on breaking changes to this format.

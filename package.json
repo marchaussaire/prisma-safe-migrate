@@ -44,6 +44,7 @@
     "test": "tsdown && vitest run",
     "test:unit": "vitest run --project unit",
     "test:e2e": "tsdown && vitest run --project e2e",
+    "pack:check": "npm pack --dry-run",
     "env:versions": "node --version && npm --version && docker version --format '{{.Server.Version}}'",
     "dev:databases": "node scripts/dev-databases.ts",
     "prisma6": "node node_modules/prisma6/build/index.js",
